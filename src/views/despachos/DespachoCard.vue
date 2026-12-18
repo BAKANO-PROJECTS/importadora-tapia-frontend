@@ -12,7 +12,7 @@ import type { Pedido, PedidoItem } from '@/types/erp'
 
 /** Tarjeta de un pedido para bodega: qué sale, en qué estado está y su salida. */
 const props = defineProps<{ pedido: Pedido }>()
-const emit = defineEmits<{ despachar: []; retrasar: []; rechazoCliente: [] }>()
+const emit = defineEmits<{ despachar: []; corregir: []; retrasar: []; rechazoCliente: [] }>()
 
 type Tono = 'success' | 'info' | 'danger' | 'warning'
 
@@ -119,6 +119,9 @@ const miniatura = (u: string) => u.replace('/image/upload/', '/image/upload/c_fi
           <img :src="miniatura(u)" :alt="`Foto ${k + 1} del despacho`" loading="lazy" />
         </a>
       </div>
+      <button v-if="pedido.estado === 'aprobado' && pedido.entregas?.length" type="button" class="dc__btn is-sec" @click="emit('corregir')">
+        <i class="fa-solid fa-pen-to-square" aria-hidden="true"></i> Corregir última entrega
+      </button>
       <button v-if="pedido.estado === 'aprobado'" type="button" class="dc__btn is-sec" @click="emit('despachar')">
         <i class="fa-solid fa-camera" aria-hidden="true"></i> Agregar o cambiar fotos
       </button>
