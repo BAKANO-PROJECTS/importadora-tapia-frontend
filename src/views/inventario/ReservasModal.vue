@@ -56,7 +56,7 @@ async function marcar({ id, pendienteErp, separacion }: ReservaPedido) {
 
           <p class="ayuda">
             El ERP tiene <b>{{ formatQty(producto.stock_actual) }} {{ producto.uni_nombre }}</b> y descuenta al facturar.
-            Estos pedidos aún no salen del stock del ERP, por eso su cantidad está apartada.
+            Las órdenes anuladas ya no reservan. Si el disponible sigue en cero, revisa estas reservas y los traslados.
             Si alguno ya lo facturaste, márcalo. Los ya facturados siguen apartados hasta que el ERP baje el stock
             (máximo 48 h); si el ERP ya los descontó, confírmalo y vuelven a quedar disponibles.
           </p>
