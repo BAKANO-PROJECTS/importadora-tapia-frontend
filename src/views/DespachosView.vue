@@ -23,6 +23,14 @@ type Grupo = 'por_despachar' | 'revision' | 'rechazados' | 'despachados' | 'rech
 const grupo = ref<Grupo>('por_despachar')
 const buscar = ref('')
 const seleccionado = ref<Pedido | null>(null)
+const corrigiendo = ref<Pedido | null>(null)
+const aviso = ref('')
+let borrarAviso: number | undefined
+function avisarCorreccion(numero: string) {
+  aviso.value = `${numero} corregida. El saldo está en «Por despachar».`
+  window.clearTimeout(borrarAviso)
+  borrarAviso = window.setTimeout(() => { aviso.value = '' }, 6500)
+}
 const retrasando = ref<Pedido | null>(null)
 const rechazando = ref<Pedido | null>(null)
 const rango = ref<Rango>('todos')
@@ -117,6 +125,7 @@ onMounted(() => {
   document.addEventListener('visibilitychange', refrescar)
 })
 onBeforeUnmount(() => {
+  window.clearTimeout(borrarAviso)
   window.clearInterval(timer)
   document.removeEventListener('visibilitychange', refrescar)
 })
@@ -178,17 +187,29 @@ onBeforeUnmount(() => {
     <EmptyState v-else-if="!lista.length" :title="VACIO[grupo].titulo" :message="VACIO[grupo].mensaje" />
     <ul v-else class="lista">
       <li v-for="p in lista" :key="p._id">
-        <DespachoCard :pedido="p" @despachar="seleccionado = p" @retrasar="retrasando = p" @rechazo-cliente="rechazando = p" />
+        <DespachoCard :pedido="p" @despachar="seleccionado = p" @corregir="corrigiendo = p" @retrasar="retrasando = p" @rechazo-cliente="rechazando = p" />
       </li>
     </ul>
 
-    <MarcarSalidaModal :pedido="seleccionado" @close="seleccionado = null" />
+    <p v-if="aviso" role="status" class="aviso">{{ aviso }}</p>
+    <MarcarSalidaModal
+      :pedido="corrigiendo || seleccionado"
+      :corregir="!!corrigiendo"
+      @corregido="avisarCorreccion"
+      @close="corrigiendo = null; seleccionado = null"
+    />
     <RetrasoModal :pedido="retrasando" @close="retrasando = null" />
     <RechazoClienteModal :pedido="rechazando" @close="rechazando = null" />
   </div>
 </template>
 
 <style lang="scss" scoped>
+.aviso {
+  position: fixed; bottom: calc(16px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  z-index: 90; width: max-content; max-width: calc(100vw - 32px); padding: 12px 16px; border-radius: 10px;
+  background: $primary-dark; color: $white; font-size: 0.9rem; pointer-events: none;
+}
+
 .mi-bodega {
   display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; padding: 9px 12px; border-radius: 10px;
   background: var(--accent-soft); color: $primary; font-family: $font-secondary; font-size: 0.82rem;
