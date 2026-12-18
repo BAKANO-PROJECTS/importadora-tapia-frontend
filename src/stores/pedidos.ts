@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { pedidosService } from '@/services/pedidos.service'
+import { pedidosService, type SalidaPedido, type CorreccionDespacho } from '@/services/pedidos.service'
 import { useErpStore } from '@/stores/erp'
 import type { Pedido, NuevoPedido, EstadoPedido } from '@/types/erp'
 import type { ApiError } from '@/types'
@@ -99,8 +99,15 @@ export const usePedidosStore = defineStore('pedidos', {
       return pedido
     },
 
+    async corregirDespacho(id: string, payload: CorreccionDespacho) {
+      const pedido = await pedidosService.corregirDespacho(id, payload)
+      const i = this.data.findIndex((p) => p._id === id)
+      if (i >= 0) this.data[i] = pedido
+      return pedido
+    },
+
     /** Bodega: marca la salida del pedido con fotos y observación. */
-    async marcarDespacho(id: string, payload: { fotos: string[]; observacion?: string; cantidades?: number[] }) {
+    async marcarDespacho(id: string, payload: SalidaPedido) {
       const pedido = await pedidosService.marcarDespacho(id, payload)
       stockCambio()
       const i = this.data.findIndex((p) => p._id === id)
