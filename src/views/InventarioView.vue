@@ -42,7 +42,8 @@ function textoCupo(proCodigo: string): string | null {
 }
 
 onMounted(async () => {
-  erp.fetchInventario()
+  // Una anulación en otro dispositivo puede haber liberado existencias.
+  erp.fetchInventario(true)
   if (userStore.isAdmin || userStore.isVendedor) cargarCupos()
   if (userStore.isVendedor) {
     try {
@@ -107,6 +108,10 @@ function quitarReserva() {
 
 /** Lo que se puede vender: stock del ERP menos lo apartado por pedidos que el ERP aún no descuenta. */
 const libre = (row: { stock_actual: string; disponible?: number }) => String(row.disponible ?? row.stock_actual)
+
+function exceso(row: { stock_actual: string; reservado?: number }) {
+  return row.reservado && row.reservado > Number(row.stock_actual) ? row.reservado - Number(row.stock_actual) : 0
+}
 
 function stockTone(value: string): 'danger' | 'warning' | 'success' {
   const n = Number(value)
@@ -179,6 +184,9 @@ function stockLabel(value: string): string {
           <span class="stock__qty">{{ formatQty(libre(row)) }}</span>
           <BaseBadge :tone="stockTone(libre(row))">{{ stockLabel(libre(row)) }}</BaseBadge>
         </div>
+        <small v-if="exceso(row)" class="stock__res">
+          Las reservas superan el stock por {{ formatQty(exceso(row)) }} {{ row.uni_nombre }}.
+        </small>
         <button v-if="row.reservado && row.reservadoPor" type="button" class="stock__res stock__res--btn" @click="reservasDe = row">
           {{ formatQty(row.stock_actual) }} en ERP · {{ formatQty(row.reservado) }} apartado · ver OP
         </button>
@@ -237,6 +245,9 @@ function stockLabel(value: string): string {
             <b>{{ formatQty(libre(row)) }}</b> disponible
             <template v-if="row.reservado"> · {{ formatQty(row.stock_actual) }} en ERP, {{ formatQty(row.reservado) }} apartado</template>
           </p>
+          <small v-if="exceso(row)" class="stock__res">
+            Las reservas superan el stock por {{ formatQty(exceso(row)) }} {{ row.uni_nombre }}.
+          </small>
           <button v-if="row.reservado && row.reservadoPor" type="button" class="stock__res stock__res--btn" @click="reservasDe = row">
             Ver qué OP lo apartan
           </button>
