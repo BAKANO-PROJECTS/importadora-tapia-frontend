@@ -2,6 +2,12 @@ import APIBase from './httpBase'
 import type { Pedido, NuevoPedido, EstadoPedido, VentasAsesor } from '@/types/erp'
 import type { FirmaSubida } from '@/types/solicitudes'
 
+export type SalidaPedido = { fotos: string[]; observacion?: string } & (
+  | { cantidades: number[]; salidaAt?: never }
+  | { salidaAt: string; cantidades?: never }
+)
+export type CorreccionDespacho = { salidaAt: string; cantidades: number[]; motivo: string }
+
 interface ListResponse {
   success: boolean
   data: Pedido[]
@@ -87,8 +93,13 @@ class PedidosService extends APIBase {
   }
 
   /** Bodega marca la salida (o, si ya salió, actualiza fotos y observación). */
-  async marcarDespacho(id: string, payload: { fotos: string[]; observacion?: string; cantidades?: number[] }): Promise<Pedido> {
+  async marcarDespacho(id: string, payload: SalidaPedido): Promise<Pedido> {
     const res = await this.patch<OneResponse>(`pedidos/${id}/despacho`, payload)
+    return res.data.data
+  }
+
+  async corregirDespacho(id: string, payload: CorreccionDespacho): Promise<Pedido> {
+    const res = await this.patch<OneResponse>(`pedidos/${id}/despacho/correccion`, payload)
     return res.data.data
   }
 
